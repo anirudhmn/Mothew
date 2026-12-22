@@ -125,9 +125,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <style>
 #end{height:auto;min-height:100%}
 #sum{font-size:clamp(88px,29vw,132px);letter-spacing:-.05em;line-height:.82;margin:20px 0 0 -.04em}
+#outof{font-size:17px;font-weight:600;margin-top:14px;opacity:.8}
 #pct{font-size:22px;font-weight:650;letter-spacing:-.025em;margin-top:18px}
 #quip{font-size:17px;margin-top:3px}
-#fan{display:block;width:min(100%,calc(100vh - 560px));min-width:190px;margin:14px auto;overflow:visible}
+#fan{display:block;width:min(100%,calc(100vh - 595px));min-width:190px;margin:14px auto;overflow:visible}
 .rows{list-style:none;margin-bottom:16px}
 .rows li{display:grid;grid-template-columns:minmax(0,1fr) auto 3.1em;gap:12px;padding:6px 0;border-top:1.5px solid #FFF3DC33;line-height:1.2;align-items:baseline}
 .rows b{font-weight:600}.rows em{font-style:normal;opacity:.75}.rows strong{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
@@ -135,6 +136,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <section class="screen" id="end">
   <div class="num" id="sum"></div>
+  <p id="outof">out of 5,000</p>
   <p id="pct"></p>
   <p id="quip"></p>
   <svg id="fan" viewBox="-206 -206 412 412" role="img" aria-label="Your five guesses around the right direction"></svg>
@@ -158,7 +160,11 @@ world:[["New York",40.71,-74.01],["Los Angeles",34.05,-118.24],["San Francisco",
 
 /* ---------- Direction maths ---------- */
 const R=Math.PI/180, mod=(a,n=360)=>((a%n)+n)%n, diff=(a,b)=>mod(a-b+180)-180; // diff: + means a is clockwise of b
-const bearing=(a,b)=>{const p=a[0]*R,q=b[0]*R,d=(b[1]-a[1])*R;return mod(Math.atan2(Math.sin(d)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(d))/R)};
+// Directions are straight lines on the usual flat (Mercator) map, going the shorter way round, not globe shortcuts over the Arctic.
+const mercator=la=>Math.asinh(Math.tan(clamp(la,-85,85)*R))/R;
+const mapBearing=(a,b,dx)=>mod(Math.atan2(dx,mercator(b[0])-mercator(a[0]))/R);
+// Within 25° of longitude of the far side of the world, east and west are both fair answers.
+const ways=(a,b)=>{const dx=diff(b[1],a[1]);return(Math.abs(dx)>155?[dx,dx-Math.sign(dx)*360]:[dx]).map(x=>mapBearing(a,b,x))};
 const miles=(a,b)=>{const p=a[0]*R,q=b[0]*R,h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((b[1]-a[1])*R/2)**2;return 7917.5*Math.asin(Math.min(1,Math.sqrt(h)))};
 // Halves every 45°. Uses the whole degrees shown on screen, so 1,000 always means "Dead on" and nothing else does.
 const points=err=>Math.round(1000*2**(-Math.round(err)/45));
@@ -289,11 +295,11 @@ const locate=()=>new Promise(r=>{if(!navigator.geolocation)return r(null);let do
   try{navigator.geolocation.getCurrentPosition(p=>done([p.coords.latitude,p.coords.longitude,p.coords.accuracy/1609]),()=>done(null),{enableHighAccuracy:true,timeout:8500,maximumAge:120000})}catch{done(null)}});
 
 const pick=(m,from)=>{const bank=BANK[m],min=m==='ny'?Math.max(.5,14*(from[2]||0)):100;let last=[];try{last=JSON.parse(store.get('last:'+m))||[]}catch{}
-  const all=bank.map((p,i)=>({i,b:bearing(from,p.slice(1)),d:miles(from,p.slice(1))}));
+  const all=bank.map((p,i)=>({i,b:ways(from,p.slice(1)),d:miles(from,p.slice(1))}));
   let ok=all.filter(p=>p.d>=min);if(ok.length<8)ok=all.filter(p=>p.d>.3);
   const fresh=ok.filter(p=>!last.includes(p.i));if(fresh.length>=12)ok=fresh;
   const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-  for(let gap=20;gap>=0;gap-=5)for(let n=0;n<80;n++){const s=mix(ok);const f=s.findIndex(p=>FAMOUS[m].includes(p.i));if(f>0)s.unshift(...s.splice(f,1));const out=[];for(const p of s)if(out.every(q=>Math.abs(diff(p.b,q.b))>=gap)){out.push(p);if(out.length===5)return out.map(p=>p.i)}}
+  for(let gap=20;gap>=0;gap-=5)for(let n=0;n<80;n++){const s=mix(ok);const f=s.findIndex(p=>FAMOUS[m].includes(p.i));if(f>0)s.unshift(...s.splice(f,1));const out=[];for(const p of s)if(out.every(q=>p.b.every(a=>q.b.every(b=>Math.abs(diff(a,b))>=gap)))){out.push(p);if(out.length===5)return out.map(p=>p.i)}}
   return ok.slice(0,5).map(p=>p.i)};
 
 /* ---------- Where you are, asking as rarely as we can ---------- */
@@ -350,7 +356,7 @@ const tick=t=>{if(!G||G.state==='end')return;
 document.addEventListener('visibilitychange',()=>{if(!G||G.state!=='aim')return;if(document.hidden)G.gone=performance.now();else if(G.gone){G.t0+=performance.now()-G.gone;G.gone=0}});
 
 const round=()=>{clearTimeout(nextTimer);G.n++;if(G.n===5)return finish();G.state='aim';G.t0=performance.now();G.sec=null;G.tw=null;truthAt=aimAt=null;cam.beam=cam.power=0;cam.my=0;want.lit=0;want.north=1;want.sky=G.n;want.hz=low();reveal(false);
-  const p=BANK[mode][G.ids[G.n]];$('name').textContent=p[0];$('name').className=p[0].length>17?'long':'';$('land').textContent=p[3]||'';$('land').hidden=!p[3];$('hint').textContent=G.n===0?'Which way is it from you?':'';$('lock').textContent='Lock it in';beep(523,.06,.06,0,'sine')};
+  const p=BANK[mode][G.ids[G.n]];$('name').textContent=p[0];$('name').className=p[0].length>17?'long':'';$('land').textContent=p[3]||'';$('land').hidden=!p[3];$('hint').textContent=G.n===0?mode==='world'?'Which way is it on a flat map?':'Which way is it from you?':'';$('lock').textContent='Lock it in';beep(523,.06,.06,0,'sine')};
 
 const tween=(ms,f,end)=>{if(calm.matches){f(1);end?.();return}const g=G,t0=performance.now(),id=G.tw={},k=()=>{if(G!==g||G.tw!==id)return;const t=Math.min(1,(performance.now()-t0)/ms);f(t);t<1?requestAnimationFrame(k):end?.()};k()};
 const offText=e=>{const a=Math.round(Math.abs(e));return a===0?'Dead on':`${a}° too far ${e>0?'right':'left'}`};
@@ -358,9 +364,9 @@ const LINES=[[3,['That’s suspicious.','Are you part pigeon?']],[10,['Basically
 const lineFor=e=>{const l=LINES.find(([m])=>Math.abs(e)<=m)[1];return l[Math.random()*l.length|0]};
 const farText=(from,p)=>{const d=miles(from,p),us=/^en-US/.test(navigator.language||''),v=us?d:d*1.609,u=us?(v<1.05&&v>=.95?'mile':'miles'):'km';
   let s=`${v<10?v.toFixed(1):Math.round(v).toLocaleString('en-US')} ${u} away.`;
-  if(mode==='world'){const b=bearing(from,p),back=bearing(p,from),top=Math.acos(Math.min(1,Math.abs(Math.sin(b*R)*Math.cos(from[0]*R))))/R;if(top>66.5&&Math.cos(b*R)>0&&Math.cos(back*R)>0)s+=' The short way goes over the Arctic.'}return s};
+  if(ways(from,p).length>1)s+=' East or west both count.';return s};
 // Bigger light, more windows and a fuller chord the closer you were.
-const lockIn=()=>{if(G.state!=='aim')return;G.state='show';want.north=0;const at=byHand?hand:mod(steady()+G.decl),p=BANK[mode][G.ids[G.n]],t=bearing(here,p.slice(1)),err=diff(at,t),pts=points(Math.abs(err)),q=pts/1000,far=Math.abs(err),from=cam.h,go=diff(t,from);
+const lockIn=()=>{if(G.state!=='aim')return;G.state='show';want.north=0;const at=byHand?hand:mod(steady()+G.decl),p=BANK[mode][G.ids[G.n]],t=ways(here,p.slice(1)).reduce((a,b)=>Math.abs(diff(at,b))<Math.abs(diff(at,a))?b:a),err=diff(at,t),pts=points(Math.abs(err)),q=pts/1000,far=Math.abs(err),from=cam.h,go=diff(t,from);
   G.out.push({name:p[0],err,pts});G.sum+=pts;beep(196,.12,.14,0,'sine');buzz(18);paintSegs(1);
   aimAt=at;truthAt=t;cam.power=q;cam.beam=0;
   reveal(true);$('pts').textContent='0°';$('off').textContent='\u00a0';$('far').textContent='';
@@ -425,7 +431,7 @@ if(m){const ids=m[2].slice(1).split('-').map(Number);if(ids.every(i=>i<40)&&new 
 paintHome();paintSound();requestAnimationFrame(frame);
 // Where location is already allowed, look now so Local shows only in New York.
 if(!window.claude?.use)granted().then(async ok=>{const p=ok&&await locate();if(p){remember(p);paintHome()}});
-if(location.hash==='#test')window.__t={bearing,points,diff,declination,pick,BANK,SPOTS,tier,miles,facing,cam,want,setState:o=>{({truthAt=truthAt,aimAt=aimAt,land=land}=o)}};
+if(location.hash==='#test')window.__t={ways,points,diff,declination,pick,BANK,SPOTS,tier,miles,facing,cam,want,setState:o=>{({truthAt=truthAt,aimAt=aimAt,land=land}=o)}};
 }
 </script>
 </body>
