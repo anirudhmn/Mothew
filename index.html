@@ -108,15 +108,17 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #hint{font-size:18px;margin-top:12px;max-width:17em}
 #res{margin-top:16px}
 #pts{font-size:clamp(104px,34vw,150px);letter-spacing:-.055em;line-height:.8;margin-left:-.04em}
-#off{display:block;font-size:22px;font-weight:650;letter-spacing:-.025em;margin-top:18px}
+#of{display:block;font-size:17px;font-weight:600;margin-top:14px;opacity:.8}
+#off{display:block;font-size:22px;font-weight:650;letter-spacing:-.025em;margin-top:14px}
 #far{display:block;font-size:17px;margin-top:3px;max-width:19em}
+@media (max-height:600px){#pts{font-size:84px}#of,#off{margin-top:8px}}
 </style>
 <section class="screen" id="play">
   <div class="segs" id="segs" aria-hidden="true"></div>
   <div class="bar"><button data-home id="quit">Quit</button><div class="num" id="total" aria-label="Score so far">0</div></div>
   <div aria-live="polite"><h2 id="name"></h2><p id="land" hidden></p></div>
   <p id="hint"></p>
-  <div id="res" aria-live="polite" hidden><div class="num" id="pts"></div><b id="off"></b><span id="far"></span></div>
+  <div id="res" aria-live="polite" hidden><div class="num" id="pts"></div><span id="of">out of 1,000</span><b id="off"></b><span id="far"></span></div>
   <div class="push"></div>
   <button class="go mid" id="lock">Lock it in</button>
   <button class="go mid" id="next" hidden>Next</button>
@@ -369,10 +371,10 @@ const farText=(from,p)=>{const d=miles(from,p),us=/^en-US/.test(navigator.langua
 const lockIn=()=>{if(G.state!=='aim')return;G.state='show';want.north=0;const at=byHand?hand:mod(steady()+G.decl),p=BANK[mode][G.ids[G.n]],t=ways(here,p.slice(1)).reduce((a,b)=>Math.abs(diff(at,b))<Math.abs(diff(at,a))?b:a),err=diff(at,t),pts=points(Math.abs(err)),q=pts/1000,far=Math.abs(err),from=cam.h,go=diff(t,from);
   G.out.push({name:p[0],err,pts});G.sum+=pts;beep(196,.12,.14,0,'sine');buzz(18);paintSegs(1);
   aimAt=at;truthAt=t;cam.power=q;cam.beam=0;
-  reveal(true);$('pts').textContent='0°';$('off').textContent='\u00a0';$('far').textContent='';
+  reveal(true);$('pts').textContent='0°';$('of').style.visibility='hidden';$('off').textContent='\u00a0';$('far').textContent='';
   const swing=far<8?260:520+far*7;
   tween(swing,k=>{const e=k<.5?4*k**3:1-(-2*k+2)**3/2;cam.h=mod(from+go*e);$('pts').textContent=Math.round(far*e)+'°';cam.beam=clamp((e-.7)/.3)*.35},
-    ()=>{burstAt=q>.55?performance.now():-9e9;want.lit=q;$('off').textContent=offText(err);$('far').textContent=lineFor(err)+' '+farText(here,p.slice(1));
+    ()=>{burstAt=q>.55?performance.now():-9e9;want.lit=q;$('of').style.visibility='';$('off').textContent=offText(err);$('far').textContent=lineFor(err)+' '+farText(here,p.slice(1));
       const n=q>=1?[523,659,784,1047,1319]:q>.7?[523,659,784]:q>=.5?[440,523]:[196];n.forEach((f,i)=>beep(f,q>=1?.5:.28,.1,i*.06,'sine'));buzz(q>=1?[20,40,30,40,60]:q>=.5?[14]:[]);
       tween(620,k=>{const e=1-(1-k)**3;cam.beam=.35+.65*e;cam.my=e*26*U;$('pts').textContent=Math.round(pts*e)},()=>{$('pts').textContent=pts;$('total').textContent=G.sum.toLocaleString('en-US')})});
   $('next').textContent=G.n===4?'See your score':'Next';
