@@ -241,51 +241,15 @@ const drawMoth=(g,x,y,s,flap,bank,c)=>{g.save();g.translate(x,y);g.rotate(bank);
   g.fillStyle=c.body;g.beginPath();g.moveTo(0,-26);g.bezierCurveTo(9,-26,13,-14,11,-2);g.bezierCurveTo(10,14,6,30,0,38);g.bezierCurveTo(-6,30,-10,14,-11,-2);g.bezierCurveTo(-13,-14,-9,-26,0,-26);g.fill();
   g.fillStyle=c.band;for(const y of[9,17,25]){g.beginPath();g.ellipse(0,y,8.4-y*.17,1.5,0,0,7);g.fill()}g.restore()};
 
-const GLOW=[120,198,240];
-// The real moth, a soft glowing blue, only comes out to show the answer. Each wing and the body are painted once with scales, veins and fur, then only moved.
-const MOTH=(()=>{const Q=3,r=seeded(4021),rr=(a,b)=>a+r()*(b-a);
-  const sheet=(x,y,w,h,f)=>{const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;const g=c.getContext('2d');g.scale(Q,Q);g.translate(-x,-y);g.lineCap='round';f(g);return{c,x,y,w,h}};
-  const fore=new Path2D('M2 -15C20 -33 52 -47 86 -45C93 -44 95 -39 91 -33C84 -22 79 -8 75 8C73 15 67 16 61 13C42 9 20 9 3 3Z'),
-    hind=new Path2D('M2 -3C20 -4 46 4 61 14C64 24 60 33 54 38C51 45 44 48 38 47C32 52 24 50 20 45C11 38 5 22 2 12Z');
-  // Distance out from the shoulder, bent to run with the wing's outer edge.
-  const line=(g,x0,y0,x1,y1,bow,wob,col,lw)=>{g.strokeStyle=col;g.lineWidth=lw;g.beginPath();for(let i=0;i<=40;i++){const k=i/40,b=Math.sin(k*Math.PI)*bow+Math.sin(k*19)*wob;g[i?'lineTo':'moveTo'](lerp(x0,x1,k)+b,lerp(y0,y1,k)+b*.15)}g.stroke()};
-  const eye=(g,x,y,a,k)=>{g.save();g.translate(x,y);g.rotate(a);g.scale(k,k);for(const[rx,ry,c,dx]of[[8.4,6.6,'#122C48',0],[7,5.3,'#E9C98A',0],[5.3,3.9,'#EAF6FB',-.3],[4.2,3.1,'#14233A',.4]]){g.fillStyle=c;g.beginPath();g.ellipse(dx,0,rx,ry,0,0,7);g.fill()}
-    g.strokeStyle='#7FC4E8';g.lineWidth=1;g.beginPath();g.arc(.4,0,2.6,2.5,4.3);g.stroke();g.fillStyle='#FFFFFF';g.beginPath();g.arc(-.9,-1.2,.75,0,7);g.fill();g.restore()};
-  const scales=(g,n,x0,y0,x1,y1,ox,oy)=>{for(let i=0;i<n;i++){const x=rr(x0,x1),y=rr(y0,y1),a=Math.atan2(y-oy,x-ox)+rr(-.2,.2),l=rr(1,2.8);g.strokeStyle=r()<.5?`rgba(222,244,255,${rr(.06,.3)})`:`rgba(16,48,84,${rr(.05,.24)})`;g.lineWidth=rr(.25,.6);g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);g.stroke()}};
-  const veins=(g,ox,oy,ends)=>{g.strokeStyle='rgba(22,62,100,.36)';g.lineWidth=.6;for(const[x,y,b]of ends){g.beginPath();g.moveTo(ox,oy);g.quadraticCurveTo(lerp(ox,x,.5),lerp(oy,y,.5)+b,x,y);g.stroke()}};
-  const f=sheet(-2,-50,100,70,g=>{g.save();g.clip(fore);let q=g.createRadialGradient(0,-6,4,0,-6,98);q.addColorStop(0,'#1D4468');q.addColorStop(.2,'#3579A8');q.addColorStop(.36,'#6FB3DB');q.addColorStop(.66,'#93CDEA');q.addColorStop(.8,'#3F86B8');q.addColorStop(1,'#17395C');g.fillStyle=q;g.fillRect(-5,-55,110,80);
-    veins(g,4,-10,[[90,-41,-9],[88,-32,-8],[84,-20,-6],[79,-7,-4],[75,6,0],[60,12,1],[36,8,1]]);
-    line(g,27,-36,22,8,3,1,'#1B4469',2.4);line(g,30,-37,25,9,3,1,'#D6EFFA',1);
-    line(g,75,-46,62,14,-3,1.5,'#163A5E',2.6);line(g,71,-46,58,14,-3,1.5,'#DDF3FC',1.3);line(g,86,-48,72,16,-3,.5,'rgba(170,220,244,.7)',1.5);
-    g.strokeStyle='#17385A';g.lineWidth=3.4;g.beginPath();g.moveTo(2,-15);g.bezierCurveTo(20,-33,52,-47,86,-45);g.stroke();
-    g.fillStyle='#122C48';g.beginPath();g.ellipse(84,-39,3.4,2.4,-.5,0,7);g.fill();
-    eye(g,49,-19,-.35,1);scales(g,2600,0,-50,95,18,0,-6);g.restore();g.strokeStyle='rgba(17,46,76,.85)';g.lineWidth=.9;g.stroke(fore)});
-  const h=sheet(-2,-8,70,64,g=>{g.save();g.clip(hind);let q=g.createRadialGradient(0,4,4,0,4,64);q.addColorStop(0,'#235580');q.addColorStop(.25,'#4690C0');q.addColorStop(.5,'#86C6E8');q.addColorStop(.78,'#4A93C4');q.addColorStop(1,'#17395C');g.fillStyle=q;g.fillRect(-5,-10,80,70);
-    veins(g,4,4,[[61,16,-3],[58,32,-2],[46,46,0],[34,50,1],[20,46,2]]);
-    line(g,54,4,10,40,8,1,'#1A4266',2.2);line(g,51,3,9,37,7,1,'#D6EFFA',1);scales(g,1500,0,-6,66,54,0,4);eye(g,34,20,.6,1.12);g.restore();g.strokeStyle='rgba(17,46,76,.85)';g.lineWidth=.9;g.stroke(hind)});
-  const b=sheet(-28,-52,56,96,g=>{const hair=(n,x,y,rx,ry,cols,len,dir)=>{for(let i=0;i<n;i++){const a=r()*6.283,k=Math.sqrt(r()),px=x+Math.cos(a)*rx*k,py=y+Math.sin(a)*ry*k,l=rr(.6,1)*len,w=dir+(px-x)/rx*-.75+rr(-.3,.3);g.strokeStyle=cols[r()*cols.length|0];g.lineWidth=rr(.4,.9);g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.cos(w)*l,py+Math.sin(w)*l);g.stroke()}};
-    for(const m of[-1,1]){const P=k=>[m*(3+17*k**.8),-25-21*k+5*k*k];g.strokeStyle='#3C7099';g.lineWidth=1.1;g.beginPath();for(let i=0;i<=12;i++)g.lineTo(...P(i/12));g.stroke();g.lineWidth=.6;g.strokeStyle='#8FC3DE';for(let i=1;i<20;i++){const k=i/20,[x,y]=P(k),l=6.4*Math.sin(Math.PI*(k*.86+.1));g.beginPath();g.moveTo(x-m*l*.15,y-l);g.quadraticCurveTo(x,y-l*.3,x,y);g.quadraticCurveTo(x+m*l*.5,y+l*.05,x+m*l*.9,y-l*.2);g.stroke()}}
-    let q=g.createLinearGradient(-9,0,9,0);q.addColorStop(0,'#2A567C');q.addColorStop(.4,'#8DBBD6');q.addColorStop(1,'#2A567C');g.fillStyle=q;g.beginPath();g.moveTo(-7,-4);g.bezierCurveTo(-10,12,-6,30,0,38);g.bezierCurveTo(6,30,10,12,7,-4);g.fill();
-    for(let i=0;i<7;i++){const y=5+i*4.6,w=8.2-i*.85;g.strokeStyle='rgba(20,52,84,.7)';g.lineWidth=1.3;g.beginPath();g.moveTo(-w,y);g.quadraticCurveTo(0,y+2.6,w,y);g.stroke()}
-    hair(420,0,14,7.5,20,['#A9D2E8','#5F9CC2','#2A5479','#DCF0F8'],3.2,1.571);
-    g.fillStyle='#477FA6';g.beginPath();g.ellipse(0,-12,10.5,12.5,0,0,7);g.fill();g.fillStyle='#2A5479';g.beginPath();g.ellipse(0,-25,5.6,4.6,0,0,7);g.fill();
-    hair(900,0,-11,11,12.5,['#E2F2F9','#A6CDE2','#6BA3C6','#315F86','#F4FBFE'],4.6,1.571);hair(160,0,-24,5,4,['#A6CDE2','#4A80A6','#E2F2F9'],2.6,1.571);
-    g.fillStyle='#0B1626';for(const m of[-1,1]){g.beginPath();g.arc(m*5.2,-26,1.7,0,7);g.fill()}});
-  return{f,h,b}})();
-// flap runs through a whole beat; the hind wings trail the front pair, and the body rides against them.
-const drawRealMoth=(g,x,y,s,beat,open,rot,glow)=>{const put=(p)=>g.drawImage(p.c,p.x,p.y,p.w,p.h),wing=(p,side,k)=>{const c=lerp(1,.24,k);g.save();g.transform(side*c,-(1-c)*.3,0,1,0,0);put(p);g.restore()};
-  const k1=(.5-.5*Math.cos(beat))*open,k2=(.5-.5*Math.cos(beat-.55))*open;
-  g.save();g.translate(x,y+(k1-.5)*open*7*s);
-  if(glow>.01){const o=g.createRadialGradient(0,0,0,0,0,120*s);o.addColorStop(0,css(GLOW,.55*glow));o.addColorStop(.45,css(GLOW,.22*glow));o.addColorStop(1,css(GLOW,0));g.fillStyle=o;g.fillRect(-120*s,-120*s,240*s,240*s)}
-  g.rotate(rot);g.scale(s,s);for(const side of[-1,1])wing(MOTH.h,side,k2);for(const side of[-1,1])wing(MOTH.f,side,k1);put(MOTH.b);g.restore()};
+// The guide is the same moth in a soft glowing blue. It only comes out to show the answer.
+const GLOW=[120,198,240],BLUE={wing:'#8CCBEC',low:'#5BA6D4',band:'#3579AE',body:'#D3EDFA'};
+const drawGuide=(g,x,y,s,flap,rot)=>{const o=g.createRadialGradient(x,y,0,x,y,120*s);o.addColorStop(0,css(GLOW,.5));o.addColorStop(.45,css(GLOW,.2));o.addColorStop(1,css(GLOW,0));g.fillStyle=o;g.fillRect(x-120*s,y-120*s,240*s,240*s);drawMoth(g,x,y,s,flap,rot,BLUE)};
 
-/* Where the moth is, in degrees round from straight ahead. It leaves your own moth when you lock in, and comes back to it for the next round. real fades between the two. */
-const moth={d:0,rise:0,rot:0,size:1,beat:0,at:null,side:1,trail:null,real:0};
+/* Where the moth is, in degrees round from straight ahead. It flutters out of your own moth when you lock in, and comes back to it for the next round. out is how visible it is. */
+const moth={d:0,rise:0,rot:0,beat:0,at:null,side:1,trip:null,out:0};
 const mothY=()=>H*cam.hz-64*U-cam.my-moth.rise;
-const drawTrail=(g,t)=>{const T=moth.trail;if(!T||T.fade<.01)return;const n=Math.round(Math.abs(T.go)*1.6),y0=H*cam.hz-64*U;for(let i=0;i<=n;i++){const k=i/Math.max(1,n);if(k>T.k)break;const x=put(T.from+T.go*k,1,PPD);if(x<-9||x>W+9)continue;const j=Math.sin(i*12.99)*43758.5,e=j-Math.floor(j),age=clamp((T.k-k)*5+.15);
-    g.fillStyle=css([196,232,248],T.fade*(.4+.45*Math.sin(t/420+i*1.7)**2));g.beginPath();g.arc(x+(e-.5)*5*U,y0-path(k)+(e-.5)*22*U*age+age*7*U,(1+e*1.5)*U,0,7);g.fill()}};
-// Moths don't fly straight: up off your hand, then a lazy weave that settles at the light.
-const path=k=>(Math.sin(k*Math.PI)*46+Math.sin(k*Math.PI*5)*13*Math.sin(k*Math.PI))*U;
+// Moths don't fly straight: a small lift, then a weave that settles at the light.
+const path=k=>(Math.sin(k*Math.PI)*34+Math.sin(k*Math.PI*6)*12*Math.sin(k*Math.PI))*U;
 
 const paint=(t)=>{const g=cx,i=clamp(cam.sky,0,4),a=SKY[i|0],b=SKY[Math.min(4,(i|0)+1)],f=i-(i|0),C=k=>mix(a[k],b[k],f),N=k=>lerp(a[k],b[k],f),hz=H*cam.hz,ink=SKY[Math.round(i)].ink,top=C('top'),low=C('low');
   const s=g.createLinearGradient(0,0,0,hz);s.addColorStop(0,css(top));s.addColorStop(.42,css(mix(top,low,.22)));s.addColorStop(1,css(low));g.fillStyle=s;g.fillRect(0,0,W,H);
@@ -305,15 +269,14 @@ const paint=(t)=>{const g=cx,i=clamp(cam.sky,0,4),a=SKY[i|0],b=SKY[Math.min(4,(i
   if(cam.north>.01){const d=mod(-cam.h+180)-180,pad=34*U,x=clamp(W/2+d*PPD,pad,W-pad),side=x===pad?-1:x===W-pad?1:0,y=hz-cam.northY*U;g.globalAlpha=cam.north;g.fillStyle=g.strokeStyle=ink;g.lineWidth=3*U;g.lineCap=g.lineJoin='round';
     g.font=`700 ${26*U}px "Host Grotesk"`;g.textAlign='center';g.fillText('N',x,y);g.beginPath();
     if(side){g.moveTo(x+side*15*U,y-15*U);g.lineTo(x+side*21*U,y-9*U);g.lineTo(x+side*15*U,y-3*U)}else{g.moveTo(x,y+10*U);g.lineTo(x,y+24*U)}g.stroke();g.globalAlpha=1}
-  drawTrail(g,t);
   if(cam.moth>.01){const home=cam.home,sway=calm.matches?0:1;
-    if(moth.real<.99){const m=lerp(.62,1.32,home)*U,x=lerp(W/2,W*.6,home)+Math.sin(t/900)*4*U,y=lerp(hz-64*U,hz-(H>700?92:70)*U,home)+Math.sin(t/620)*6*U,fl=calm.matches?.9:Math.sin(t/(home>.5?210:105))*.5+.5,dark=home>.5||i<.5;g.globalAlpha=cam.moth*(1-moth.real);
+    {const m=lerp(.62,1.32,home)*U,x=lerp(W/2,W*.6,home)+Math.sin(t/900)*4*U,y=lerp(hz-64*U,hz-(H>700?92:70)*U,home)+Math.sin(t/620)*6*U,fl=calm.matches?.9:Math.sin(t/(home>.5?210:105))*.5+.5,dark=home>.5||i<.5;own=moth.at!==null&&moth.trip.k===1?clamp(Math.abs(moth.d)*PPD/(70*U)-.6):1;g.globalAlpha=cam.moth*own;
       drawMoth(g,x,y,m,fl,clamp(cam.bank,-.7,.7)+home*.34,dark?{wing:css(home>.5?[44,38,52]:[74,32,38]),low:css(home>.5?[70,58,70]:[120,56,48]),band:css(home>.5?[120,84,84]:[181,89,59]),body:css(home>.5?[26,26,38]:[48,20,26])}:{wing:'#FFF3DC',low:'#F3D3A6',band:'#E8A77C',body:'#FFE2B0'})}
-    if(moth.real>.01){const x=W/2+moth.d*PPD+Math.sin(t/900)*4*U*sway,y=mothY()+Math.sin(t/620)*5*U*sway,resting=moth.at!==null&&moth.trail?.k===1,A=cam.moth*moth.real;g.globalAlpha=A;
-      if(x>-110*U&&x<W+110*U)drawRealMoth(g,x,y,.64*moth.size*U,moth.beat,calm.matches?.12:resting?.62:.95,moth.rot,.8+.2*Math.sin(t/500)*sway);
+    if(moth.out>.01){const x=W/2+moth.d*PPD+Math.sin(t/900)*4*U*sway,y=mothY()+Math.sin(t/620)*5*U*sway,fl=calm.matches?.9:Math.sin(moth.beat)*.5+.5,A=cam.moth*moth.out;g.globalAlpha=A;
+      if(x>-110*U&&x<W+110*U)drawGuide(g,x,y,.62*U,fl,moth.rot);
       // The way to the moth, drawn like N: it waits at the nearer edge until you turn far enough to see it.
       const edge=W/2-34*U,out=clamp((Math.abs(moth.d*PPD)-W/2+6*U)/(24*U));if(moth.at!==null&&out>0){if(Math.abs(moth.d)<165)moth.side=Math.sign(moth.d);const v=moth.side,px=W/2+v*edge+(calm.matches?0:Math.sin(t/260)*2.5*U*v),py=hz-58*U;g.globalAlpha=out*A;
-        drawRealMoth(g,px-v*14*U,py,.34*U,t/90,calm.matches?.12:.6,v*1.571,.9);g.strokeStyle=ink;g.lineWidth=3*U;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(px+v*18*U,py-7*U);g.lineTo(px+v*25*U,py);g.lineTo(px+v*18*U,py+7*U);g.stroke()}}
+        drawGuide(g,px-v*20*U,py,.4*U,calm.matches?.9:Math.sin(t/105)*.3+.7,0);g.strokeStyle=ink;g.lineWidth=3*U;g.lineCap=g.lineJoin='round';g.beginPath();g.moveTo(px+v*18*U,py-7*U);g.lineTo(px+v*25*U,py);g.lineTo(px+v*18*U,py+7*U);g.stroke()}}
     g.globalAlpha=1}};
 
 let last=0,prevH=null;
@@ -395,7 +358,7 @@ $('byhand').onclick=()=>{byHand=true;newGame()};
 const newGame=()=>{const ids=friend&&friend.m===mode&&!friend.used?friend.ids:pick(mode,here);const vs=friend&&friend.m===mode&&!friend.used?friend.score:null;if(vs!==null)friend.used=true;
   store.set('last:'+mode,JSON.stringify(ids));land=mode;
   G={ids,vs,n:-1,sum:0,out:[],decl:declination(here),state:'ready'};
-  hand=Math.random()*360;truthAt=aimAt=null;moth.at=moth.trail=null;moth.d=moth.real=0;Object.assign(want,{northY:206,sky:0,hz:low(),lit:0,moth:1,home:0,north:1});cam.beam=0;
+  hand=Math.random()*360;truthAt=aimAt=null;moth.at=moth.trip=null;moth.d=moth.out=0;Object.assign(want,{northY:206,sky:0,hz:low(),lit:0,moth:1,home:0,north:1});cam.beam=0;
   $('total').textContent='0';show('play');paintSegs(1);reveal(false);
   $('name').textContent=byHand?'Drag to look around':'Look around';$('name').className='';$('land').hidden=true;
   $('hint').textContent=byHand?'N is true north. Use it to work out which way you’re facing.':READY;$('lock').textContent='Start'};
@@ -406,14 +369,14 @@ $('segs').innerHTML='<i><b></b></i>'.repeat(5);
 const paintSegs=left=>{const b=$('segs').children;for(let i=0;i<5;i++)b[i].firstChild.style.transform=`scaleX(${i<G.n?1:i===G.n?left:0})`};
 
 const SECS=30;
-const moveMoth=dt=>{const T=moth.trail,e=1-Math.exp(-dt/(calm.matches?1:240));moth.real=lerp(moth.real,moth.at===null?0:1,calm.matches?1:1-Math.exp(-dt/130));
+const moveMoth=dt=>{const T=moth.trip,e=1-Math.exp(-dt/(calm.matches?1:240));moth.out=lerp(moth.out,moth.at===null?0:1,calm.matches?1:1-Math.exp(-dt/130));
   if(moth.at!==null){moth.d=diff(moth.at,cam.h);
-    const v=T.k<1?T.v:0;moth.rot=lerp(moth.rot,clamp(v/70,-1,1)*1.25,1-Math.exp(-dt/130));
+    const v=T.k<1?T.v:0;moth.rot=lerp(moth.rot,clamp(v/70,-1,1)*.75,1-Math.exp(-dt/130));
     // The moment you turn and find it.
     if(T.k===1&&!G.seen&&Math.abs(moth.d)<9){G.seen=true;burstAt=calm.matches?-9e9:performance.now();beep(784,.3,.08,0,'sine');beep(1175,.45,.07,.09,'sine');buzz([12,40,12])}paintNext();
-  }else{moth.d=lerp(moth.d,0,e);moth.rise=lerp(moth.rise,0,e);moth.size=lerp(moth.size,1,e);moth.rot=cam.bank+clamp(-moth.d/40,-.9,.9);if(T)T.fade=lerp(T.fade,0,e)}
-  // Quick wings in the air, slow ones once it has settled by the light.
-  const fly=moth.at!==null&&T.k<1,rest=moth.at!==null&&!fly;moth.beat+=dt/(fly?26:rest?330:62)};
+  }else{moth.d=lerp(moth.d,0,e);moth.rise=lerp(moth.rise,0,e);moth.rot=cam.bank+clamp(-moth.d/40,-.9,.9)}
+  // Quicker wings in the air than hovering.
+  moth.beat+=dt/(moth.at!==null&&T.k<1?46:105)};
 const paintNext=()=>{const last=G.n===4?'see your score':'go on',found=G.seen||Math.abs(moth.d)*PPD<W/2,s=found?`Tap anywhere to ${last}`:`${byHand?'Drag':'Turn'} to find the moth, or tap to ${last}`;if($('next').textContent!==s)$('next').textContent=s};
 const tick=(t,dt)=>{moveMoth(dt);if(!G||G.state==='end')return;
   {const h=heading();cam.h=byHand?h:mod(cam.h+diff(h,cam.h)*.3)}
@@ -435,11 +398,11 @@ const farText=(from,p)=>{const d=miles(from,p),us=/^en-US/.test(navigator.langua
 const lockIn=()=>{if(G.state!=='aim')return;G.state='show';G.lockedAt=performance.now();G.seen=false;const at=byHand?hand:mod(steady()+G.decl),p=BANK[mode][G.ids[G.n]],t=ways(here,p.slice(1)).reduce((a,b)=>Math.abs(diff(at,b))<Math.abs(diff(at,a))?b:a),err=diff(at,t),pts=points(Math.abs(err)),q=pts/1000,far=Math.abs(err),go=diff(t,at);
   G.out.push({name:p[0],err,pts});G.sum+=pts;beep(196,.12,.14,0,'sine');buzz(18);paintSegs(1);
   aimAt=at;truthAt=t;cam.power=q;cam.beam=0;want.hz=H<700?.86:.79;want.northY=128;
-  const T=moth.trail={from:at,go,k:0,v:0,fade:1};moth.at=at;moth.side=Math.sign(go)||1;
+  const T=moth.trip={k:0,v:0};moth.at=at;moth.side=Math.sign(go)||1;
   reveal(true);$('pts').textContent='0°';$('of').style.visibility='hidden';$('off').textContent='\u00a0';$('far').textContent='';
   // The view stays with you. The moth leaves from your guess and flies the shorter way round to the answer.
   const flight=900+far*11;
-  tween(flight,k=>{const e=k*k*(3-2*k);T.v=k<1?go*6*k*(1-k)/flight*1000:0;T.k=e;moth.at=mod(at+go*e);moth.rise=path(e);moth.size=lerp(.4,1,clamp(k*4))+Math.sin(Math.min(1,k*1.25)*Math.PI)*.75;$('pts').textContent=Math.round(far*e)+'°';cam.beam=clamp((k-.8)/.2)*.35},
+  tween(flight,k=>{const e=k*k*(3-2*k);T.v=k<1?go*6*k*(1-k)/flight*1000:0;T.k=e;moth.at=mod(at+go*e);moth.rise=path(e);$('pts').textContent=Math.round(far*e)+'°';cam.beam=clamp((k-.8)/.2)*.35},
     ()=>{want.lit=q;$('of').style.visibility='';$('off').textContent=offText(err);$('far').textContent=lineFor(err)+' '+farText(here,p.slice(1));
       const n=q>=1?[523,659,784,1047,1319]:q>.7?[523,659,784]:q>=.5?[440,523]:[196];n.forEach((f,i)=>beep(f,q>=1?.5:.28,.1,i*.06,'sine'));buzz(q>=1?[20,40,30,40,60]:q>=.5?[14]:[]);
       tween(620,k=>{const e=1-(1-k)**3;cam.beam=.35+.65*e;cam.my=e*14*U;$('pts').textContent=Math.round(pts*e)},()=>{$('pts').textContent=pts;$('total').textContent=G.sum.toLocaleString('en-US')})});
@@ -494,7 +457,7 @@ $('copylink').onclick=async()=>$('copylink').textContent=await copy(location.hre
 const paintHome=()=>{const open=localOpen();$('go-ny').hidden=!open;$('go-world').classList.toggle('line',open);
   if(friend&&!friend.used){const s=friend.score.toLocaleString('en-US');$('say').textContent=friend.m==='ny'&&!open?`A friend scored ${s} in New York. Local only works there for now, so try the world.`:`A friend scored ${s} in ${friend.m==='ny'?'New York':'the world'}. Same five places, your turn.`}
   for(const m of['ny','world']){const b=+(store.get('best2:'+m)||0);$('best-'+m).textContent=b?'Best '+b.toLocaleString('en-US'):''}};
-for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>{G=null;truthAt=aimAt=null;moth.at=moth.trail=null;moth.d=moth.real=0;show('home');paintHome()};
+for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>{G=null;truthAt=aimAt=null;moth.at=moth.trip=null;moth.d=moth.out=0;show('home');paintHome()};
 $('go-ny').onclick=()=>start('ny');$('go-world').onclick=()=>start('world');
 $('spot').onclick=()=>{mode='world';picked={};askWhere('Where are you?','For the world, the nearest big city is close enough.')};
 // A friend's link: #ny-0-16-25-32-37-s3735
