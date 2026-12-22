@@ -160,7 +160,8 @@ world:[["New York",40.71,-74.01],["Los Angeles",34.05,-118.24],["San Francisco",
 const R=Math.PI/180, mod=(a,n=360)=>((a%n)+n)%n, diff=(a,b)=>mod(a-b+180)-180; // diff: + means a is clockwise of b
 const bearing=(a,b)=>{const p=a[0]*R,q=b[0]*R,d=(b[1]-a[1])*R;return mod(Math.atan2(Math.sin(d)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(d))/R)};
 const miles=(a,b)=>{const p=a[0]*R,q=b[0]*R,h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((b[1]-a[1])*R/2)**2;return 7917.5*Math.asin(Math.min(1,Math.sqrt(h)))};
-const points=err=>err<=10?1000:Math.round(1000*Math.exp(-(err-10)/35));
+// Halves every 45°. Uses the whole degrees shown on screen, so 1,000 always means "Dead on" and nothing else does.
+const points=err=>Math.round(1000*2**(-Math.round(err)/45));
 // Compasses read magnetic north. Degrees to add for true north, every 10° (WMM 2025, for 2027), from 60°S and 180°W.
 const DECL=[49,47,46,44,42,41,39,36,33,28,22,16,10,4,-1,-5,-10,-14,-20,-27,-35,-43,-51,-58,-64,-69,-73,-76,-77,-74,-62,-17,31,45,49,50,32,32,32,31,31,30,30,29,27,23,17,10,2,-4,-9,-12,-14,-17,-21,-27,-35,-42,-49,-54,-57,-58,-57,-52,-43,-29,-13,3,15,23,28,31,23,23,23,23,23,23,23,22,21,18,12,4,-5,-12,-17,-19,-20,-20,-22,-26,-32,-38,-43,-46,-46,-44,-38,-30,-20,-11,-3,4,10,15,19,22,17,18,18,18,17,17,17,16,16,13,6,-3,-12,-18,-22,-24,-24,-23,-21,-20,-23,-28,-31,-33,-32,-28,-22,-15,-8,-3,1,4,7,11,14,16,14,14,14,14,14,13,12,12,11,8,1,-7,-16,-21,-24,-24,-23,-19,-15,-11,-10,-12,-16,-18,-18,-15,-11,-7,-3,0,1,3,5,8,11,13,11,11,11,11,11,10,10,9,8,4,-2,-10,-17,-21,-22,-21,-17,-13,-8,-4,-2,-2,-5,-8,-9,-8,-6,-3,0,1,1,2,4,6,9,11,10,10,9,9,9,9,8,8,6,2,-4,-11,-17,-20,-19,-16,-12,-7,-4,-1,1,2,0,-2,-4,-4,-3,-2,0,0,0,0,2,5,7,9,9,9,9,9,9,9,8,7,5,0,-6,-12,-16,-18,-16,-12,-8,-4,-1,1,3,3,2,0,-1,-1,-1,-1,0,-1,-2,-2,0,3,6,8,8,9,9,10,10,10,9,7,4,-1,-7,-12,-15,-16,-13,-10,-6,-2,0,2,3,4,3,2,1,0,0,-1,-1,-2,-4,-4,-3,0,3,6,6,8,10,11,12,12,11,8,4,-2,-8,-13,-15,-14,-12,-8,-5,-1,1,3,4,5,5,4,3,2,1,0,-2,-4,-6,-7,-6,-4,0,3,4,7,10,12,14,14,13,10,5,-2,-9,-14,-15,-14,-12,-8,-5,-1,2,4,5,6,6,6,6,5,4,1,-2,-6,-9,-10,-9,-7,-4,0,2,6,10,13,15,16,15,11,5,-3,-11,-16,-18,-16,-14,-10,-6,-2,1,4,6,8,10,11,11,10,7,3,-2,-7,-11,-13,-12,-10,-6,-2,1,5,10,14,17,18,17,13,5,-6,-15,-21,-22,-21,-17,-13,-9,-4,1,5,9,12,15,17,18,17,13,6,-2,-9,-14,-16,-15,-12,-9,-4,-2,4,9,13,17,19,17,12,0,-14,-24,-29,-29,-27,-23,-17,-12,-6,0,6,12,17,22,26,29,29,25,16,3,-9,-16,-19,-18,-15,-11,-7,-8,-3,2,6,8,7,2,-10,-24,-35,-39,-39,-37,-32,-26,-19,-12,-5,2,10,17,25,32,38,44,49,51,48,36,11,-13,-23,-24,-22,-18,-13];
 const declination=([la,lo])=>{const y=Math.min(13.999,Math.max(0,(la+60)/10)),x=mod(lo+180)/10,i=y|0,j=x|0,f=y-i,h=x-j,G=(a,b)=>DECL[a*36+b%36];return(G(i,j)*(1-h)+G(i,j+1)*h)*(1-f)+(G(i+1,j)*(1-h)+G(i+1,j+1)*h)*f};
@@ -365,8 +366,8 @@ const lockIn=()=>{if(G.state!=='aim')return;G.state='show';want.north=0;const at
   reveal(true);$('pts').textContent='0°';$('off').textContent='\u00a0';$('far').textContent='';
   const swing=far<8?260:520+far*7;
   tween(swing,k=>{const e=k<.5?4*k**3:1-(-2*k+2)**3/2;cam.h=mod(from+go*e);$('pts').textContent=Math.round(far*e)+'°';cam.beam=clamp((e-.7)/.3)*.35},
-    ()=>{burstAt=q>.45?performance.now():-9e9;want.lit=q;$('off').textContent=offText(err);$('far').textContent=lineFor(err)+' '+farText(here,p.slice(1));
-      const n=q>=1?[523,659,784,1047,1319]:q>.7?[523,659,784]:q>.35?[440,523]:[196];n.forEach((f,i)=>beep(f,q>=1?.5:.28,.1,i*.06,'sine'));buzz(q>=1?[20,40,30,40,60]:q>.35?[14]:[]);
+    ()=>{burstAt=q>.55?performance.now():-9e9;want.lit=q;$('off').textContent=offText(err);$('far').textContent=lineFor(err)+' '+farText(here,p.slice(1));
+      const n=q>=1?[523,659,784,1047,1319]:q>.7?[523,659,784]:q>=.5?[440,523]:[196];n.forEach((f,i)=>beep(f,q>=1?.5:.28,.1,i*.06,'sine'));buzz(q>=1?[20,40,30,40,60]:q>=.5?[14]:[]);
       tween(620,k=>{const e=1-(1-k)**3;cam.beam=.35+.65*e;cam.my=e*26*U;$('pts').textContent=Math.round(pts*e)},()=>{$('pts').textContent=pts;$('total').textContent=G.sum.toLocaleString('en-US')})});
   $('next').textContent=G.n===4?'See your score':'Next';
   const g=G,n=G.n;nextTimer=setTimeout(()=>{if(G===g&&G.n===n&&G.state==='show'&&$('play').classList.contains('on'))round()},swing+3400)};
@@ -383,10 +384,10 @@ addEventListener('keydown',e=>{if(!live()||!$('play').classList.contains('on'))r
 /* ---------- The end ---------- */
 const polar=(deg,r)=>[(r*Math.sin(deg*R)).toFixed(2),(-r*Math.cos(deg*R)).toFixed(2)];
 // All five guesses from above, around one light. Brighter lines were closer.
-const fan=out=>`<circle r="198" fill="none" stroke="#FFF3DC" stroke-opacity=".28" stroke-width="2"/><path d="M0 0L-13 -198A198 198 0 0 1 13 -198Z" fill="#FFF1CD" opacity=".3"/><circle cy="-198" r="22" fill="#FFF1CD" opacity=".3"/><circle cy="-198" r="10" fill="#FFF1CD"/>${out.map(o=>{const[x,y]=polar(o.err,176),[a,b]=polar(o.err,26);return`<path d="M${a} ${b}L${x} ${y}" stroke="${o.pts>=1000?'#FFF1CD':'#F29B78'}" stroke-opacity="${(.45+.55*o.pts/1000).toFixed(2)}" stroke-width="${(5+4*o.pts/1000).toFixed(1)}" stroke-linecap="round"/>`}).join('')}<circle r="8" fill="#FFF3DC"/>`;
-const TIERS=[[5000,'Perfect. The moth follows you now.'],[4500,'The moth would follow you anywhere.'],[4000,'You were born with a compass.'],[3500,'You can give people directions.'],[2800,'You’d get there, eventually.'],[2200,'Better with a map, but fine.'],[1200,'Please keep using your gps.'],[0,'The moth found a lamp and gave up on you.']];
+const fan=out=>`<circle r="198" fill="none" stroke="#FFF3DC" stroke-opacity=".28" stroke-width="2"/><path d="M0 0L-13 -198A198 198 0 0 1 13 -198Z" fill="#FFF1CD" opacity=".3"/><circle cy="-198" r="22" fill="#FFF1CD" opacity=".3"/><circle cy="-198" r="10" fill="#FFF1CD"/>${out.map(o=>{const[x,y]=polar(o.err,176),[a,b]=polar(o.err,26);return`<path d="M${a} ${b}L${x} ${y}" stroke="${o.pts>=850?'#FFF1CD':'#F29B78'}" stroke-opacity="${(.45+.55*o.pts/1000).toFixed(2)}" stroke-width="${(5+4*o.pts/1000).toFixed(1)}" stroke-linecap="round"/>`}).join('')}<circle r="8" fill="#FFF3DC"/>`;
+const TIERS=[[5000,'Perfect. The moth follows you now.'],[4300,'The moth would follow you anywhere.'],[4000,'You were born with a compass.'],[3600,'You can give people directions.'],[3100,'You’d get there, eventually.'],[2600,'Better with a map, but fine.'],[1800,'Please keep using your gps.'],[0,'The moth found a lamp and gave up on you.']];
 const tier=s=>TIERS.find(([min])=>s>=min)[1];
-const finish=()=>{G.state='end';clearTimeout(nextTimer);const s=G.sum,old=+(store.get('best:'+mode)||0),best=s>old;if(best)store.set('best:'+mode,s);
+const finish=()=>{G.state='end';clearTimeout(nextTimer);const s=G.sum,old=+(store.get('best2:'+mode)||0),best=s>old;if(best)store.set('best2:'+mode,s);
   truthAt=aimAt=null;cam.beam=0;Object.assign(want,{hz:1.06,sky:4,lit:s/5000,moth:0,home:0});
   const vs=G.vs===null?'':s===G.vs?'A dead heat with your friend':`You ${s>G.vs?'beat':'lost to'} your friend by ${Math.abs(s-G.vs).toLocaleString('en-US')}`,record=best&&old?'A new best, too.':'';
   $('pct').textContent=vs||tier(s);$('quip').textContent=vs?[tier(s),record].filter(Boolean).join(' '):record;$('fan').innerHTML=fan(G.out);
@@ -414,7 +415,7 @@ $('copylink').onclick=async()=>$('copylink').textContent=await copy(location.hre
 /* ---------- Home ---------- */
 const paintHome=()=>{const open=localOpen();$('go-ny').hidden=!open;$('go-world').classList.toggle('line',open);
   if(friend&&!friend.used){const s=friend.score.toLocaleString('en-US');$('say').textContent=friend.m==='ny'&&!open?`A friend scored ${s} in New York. Local only works there for now, so try the world.`:`A friend scored ${s} in ${friend.m==='ny'?'New York':'the world'}. Same five places, your turn.`}
-  for(const m of['ny','world']){const b=+(store.get('best:'+m)||0);$('best-'+m).textContent=b?'Best '+b.toLocaleString('en-US'):''}};
+  for(const m of['ny','world']){const b=+(store.get('best2:'+m)||0);$('best-'+m).textContent=b?'Best '+b.toLocaleString('en-US'):''}};
 for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>{clearTimeout(nextTimer);G=null;show('home');paintHome()};
 $('go-ny').onclick=()=>start('ny');$('go-world').onclick=()=>start('world');
 $('spot').onclick=()=>{mode='world';picked={};askWhere('Where are you?','For the world, the nearest big city is close enough.')};
