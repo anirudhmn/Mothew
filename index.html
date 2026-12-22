@@ -9,8 +9,8 @@
 <meta name="description" content="Point your phone at famous places. See how far off you are.">
 <meta property="og:title" content="Mothew">
 <meta property="og:description" content="Point your phone at famous places. See how far off you are.">
-<meta property="og:image" content="https://mothew.app/card.png">
-<meta property="og:url" content="https://mothew.app/">
+<meta property="og:image" content="https://mothew.vercel.app/card.png">
+<meta property="og:url" content="https://mothew.vercel.app/">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icon.png">
@@ -308,7 +308,7 @@ const compassLive=()=>compass.raw!==null&&performance.now()-compass.at<1500;
 const waitCompass=async ms=>{const end=performance.now()+ms;while(performance.now()<end){if(compassLive())return true;await new Promise(r=>setTimeout(r,60))}return compassLive()};
 const steady=()=>{const l=compass.log;if(!l.length)return compass.raw;let x=0,y=0;for(const[,h]of l){x+=Math.cos(h*R);y+=Math.sin(h*R)}return mod(Math.atan2(y,x)/R)};
 /* ---------- Game state ---------- */
-let mode='world',here=null,picked={},byHand=false,hand=0,G=null,friend=null,shareBlob=null;
+let mode='world',here=null,picked={},byHand=false,hand=0,G=null,friend=null;
 const show=id=>{if(id==='home')Object.assign(want,{hz:.66,sky:2,lit:0,moth:1,home:1});if(id==='where'||id==='nosensor')Object.assign(want,{hz:1.35,sky:3,moth:0,home:0,lit:0});if(id!=='play')want.north=0;for(const s of document.querySelectorAll('.screen'))s.classList.toggle('on',s.id===id);scrollTo(0,0)};
 const heading=()=>byHand?hand:mod((compass.raw??0)+G.decl);
 const locate=()=>new Promise(r=>{if(!navigator.geolocation)return r(null);let done=v=>{done=()=>{};r(v)};setTimeout(()=>done(null),9000);
@@ -433,22 +433,18 @@ const finish=()=>{G.state='end';const s=G.sum,old=+(store.get('best2:'+mode)||0)
   const vs=G.vs===null?'':s===G.vs?'A dead heat with your friend':`You ${s>G.vs?'beat':'lost to'} your friend by ${Math.abs(s-G.vs).toLocaleString('en-US')}`,record=best&&old?'A new best, too.':'';
   $('pct').textContent=vs||tier(s);$('quip').textContent=vs?[tier(s),record].filter(Boolean).join(' '):record;$('fan').innerHTML=fan(G.out);
   $('rows').innerHTML=G.out.map(o=>{const a=Math.round(Math.abs(o.err));return`<li><b>${esc(o.name)}</b><em>${a?a+'° '+(o.err>0?'right':'left'):'dead on'}</em><strong>${o.pts.toLocaleString('en-US')}</strong></li>`}).join('');
-  $('shared').textContent='';show('end');tween(900,k=>$('sum').textContent=Math.round(s*(1-(1-k)**4)).toLocaleString('en-US'));paintHome();makePicture()};
+  $('shared').textContent='';show('end');tween(900,k=>$('sum').textContent=Math.round(s*(1-(1-k)**4)).toLocaleString('en-US'));paintHome()};
 
-const arrow=e=>['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'][Math.round(mod(e)/45)%8];
+// A game in eight letters and digits: the mode, the five places in order, then the score. Changing PLACES breaks links already sent.
+const PLACES=48,TOP=5001;
+const encode=(m,ids,score)=>([m==='ny'?0:1,...ids].reduce((n,i)=>n*PLACES+i,0)*TOP+score).toString(36).padStart(8,'0');
+const decode=c=>{let n=parseInt(c,36);const score=n%TOP,ids=[];n=Math.floor(n/TOP);for(let i=0;i<5;i++){ids.unshift(n%PLACES);n=Math.floor(n/PLACES)}return n<2?{m:n?'world':'ny',ids,score}:null};
 const hosted=!window.claude?.use&&/^https?:$/.test(location.protocol);
-const link=()=>hosted?`${location.origin}${location.pathname}#${mode}-${G.ids.join('-')}-s${G.sum}`:'';
-const shareText=()=>`Mothew ${mode==='ny'?'New York':'World'}: ${G.sum.toLocaleString('en-US')} out of 5,000\n${G.out.map(o=>arrow(o.err)).join('')}`+(link()?`\nPoint at the same five: ${link()}`:'');
-// The picture shows error only. True directions are left out because two of them would reveal where you are.
-const makePicture=async()=>{shareBlob=null;const g=G;try{await document.fonts?.ready;const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d'),S=SKY[2];
-  const q=x.createLinearGradient(0,0,0,1080);q.addColorStop(0,css(S.top));q.addColorStop(.4,css(mix(S.top,S.low,.22)));q.addColorStop(.86,css(S.low));x.fillStyle=q;x.fillRect(0,0,1080,1080);
-  const keep=[W,H,U,PPD,{...cam},land];[W,H,U,PPD]=[1080,1080,2.1,15];Object.assign(cam,{h:mode==='ny'?205:120,beam:0,lit:0});land=mode;const L=LAND[mode],d=mode==='ny'?drawCity:drawHills,ed=(k,n)=>mode==='ny'?css(mix(S[k],S.low,n)):css(mix(S[k],[0,0,0],.16));
-  d(x,L.far,.8,css(S.far),ed('far',.28),.12,.4,1000);d(x,L.mid,1,css(S.mid),ed('mid',.16),.3,.8,1062);d(x,L.near,1.7,css(S.near),ed('near',.07),.1,.7,1190);[W,H,U,PPD]=keep;Object.assign(cam,keep[4]);land=keep[5];
-  const im=new Image();im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="470" height="470" viewBox="-222 -222 444 444">${fan(g.out).replaceAll('#F29B78','#FFC3A6')}</svg>`);await im.decode();x.drawImage(im,640,48,384,384);
-  x.fillStyle='#FFF3DC';try{x.letterSpacing='-3px'}catch{}x.font='700 78px "Host Grotesk"';x.fillText('Mothew',60,130);try{x.letterSpacing='-1px'}catch{}x.font='600 38px "Host Grotesk"';x.fillText(mode==='ny'?'New York':'World',64,186);try{x.letterSpacing='-12px'}catch{}x.font='700 264px "Host Grotesk"';x.fillText(g.sum.toLocaleString('en-US'),48,660);
-  const b=await new Promise(r=>c.toBlob(r,'image/png'));if(G===g){shareBlob=b;if(location.hash==='#test')window.__pic=c}}catch(err){console.warn(err)}};
+const link=()=>hosted?`${location.host}${location.pathname}#${encode(mode,G.ids,G.sum)}`:'';
+// Misses only. True directions are left out because two of them would reveal where you are.
+const shareText=()=>[`mothew ${G.sum.toLocaleString('en-US')}`,G.out.map(o=>Math.round(Math.abs(o.err))+'°').join(' '),link()].filter(Boolean).join('\n');
 const copy=async t=>{try{await navigator.clipboard.writeText(t);return true}catch{const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch{}a.remove();return ok}};
-$('share').onclick=async()=>{const text=shareText();if(hosted&&navigator.share&&matchMedia('(pointer:coarse)').matches){const d={text};if(shareBlob){const f=new File([shareBlob],'mothew.png',{type:'image/png'});if(navigator.canShare?.({files:[f],text}))d.files=[f]}try{await navigator.share(d);return}catch(e){if(e.name==='AbortError')return}}
+$('share').onclick=async()=>{const text=shareText();if(hosted&&navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({text});return}catch(e){if(e.name==='AbortError')return}}
   $('shared').textContent=await copy(text)?'Copied. Paste it anywhere.':'Copying is blocked here.'};
 $('again').onclick=()=>byHand?(wake(),newGame()):start(mode,true);
 $('copylink').onclick=async()=>$('copylink').textContent=await copy(location.href)?'Copied':'Copying is blocked here';
@@ -460,13 +456,14 @@ const paintHome=()=>{const open=localOpen();$('go-ny').hidden=!open;$('go-world'
 for(const b of document.querySelectorAll('[data-home]'))b.onclick=()=>{G=null;truthAt=aimAt=null;moth.at=moth.trip=null;moth.d=moth.out=0;show('home');paintHome()};
 $('go-ny').onclick=()=>start('ny');$('go-world').onclick=()=>start('world');
 $('spot').onclick=()=>{mode='world';picked={};askWhere('Where are you?','For the world, the nearest big city is close enough.')};
-// A friend's link: #ny-0-16-25-32-37-s3735
-const m=/^#(ny|world)((?:-\d{1,2}){5})-s(\d{1,4})$/.exec(location.hash);
-if(m){const ids=m[2].slice(1).split('-').map(Number);if(ids.every(i=>i<40)&&new Set(ids).size===5&&+m[3]<=5000){friend={m:m[1],ids,score:+m[3]}}}
+// A friend's link: #k3x9f2ab, or #ny-0-16-25-32-37-s3735 from before the links got short.
+const old=/^#(ny|world)((?:-\d{1,2}){5})-s(\d{1,4})$/.exec(location.hash),code=/^#([0-9a-z]{8})$/i.exec(location.hash);
+const sent=old?{m:old[1],ids:old[2].slice(1).split('-').map(Number),score:+old[3]}:code&&decode(code[1]);
+if(sent&&sent.ids.every(i=>i<BANK[sent.m].length)&&new Set(sent.ids).size===5&&sent.score<TOP)friend=sent;
 paintHome();paintSound();requestAnimationFrame(frame);
 // Where location is already allowed, look now so Local shows only in New York.
 if(!window.claude?.use)granted().then(async ok=>{const p=ok&&await locate();if(p){remember(p);paintHome()}});
-if(location.hash==='#test')window.__t={ways,points,diff,declination,pick,BANK,SPOTS,tier,miles,facing,cam,want,moth,game:()=>G,look:v=>hand=v,setState:o=>{({truthAt=truthAt,aimAt=aimAt,land=land}=o)}};
+if(location.hash==='#test')window.__t={encode,decode,shareText,ways,points,diff,declination,pick,BANK,SPOTS,tier,miles,facing,cam,want,moth,game:()=>G,look:v=>hand=v,setState:o=>{({truthAt=truthAt,aimAt=aimAt,land=land}=o)}};
 }
 </script>
 </body>
